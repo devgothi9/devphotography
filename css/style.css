@@ -18,7 +18,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .mono{font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .dim{color:var(--dim)}
 .u{position:relative}.u::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .5s var(--ease)}
-.u:hover::after{transform:scaleX(1);transform-origin:left}
+@media (hover:hover){.u:hover::after{transform:scaleX(1);transform-origin:left}}
 :focus-visible{outline:1px solid var(--ink);outline-offset:3px}
 ::selection{background:var(--ink);color:var(--bg)}
 .h2{font-size:clamp(36px,5.6vw,88px);font-weight:500;letter-spacing:-.05em;line-height:.95}
@@ -158,13 +158,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* comments — wall + pop-up */
 .cm__head{align-items:flex-end}
 .cm__actions{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.cm__wall{display:flex;flex-direction:column;gap:18px;margin:0 calc(var(--pad) * -1);overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.cm__wall{display:flex;flex-direction:column;gap:18px;margin:0 calc(var(--pad) * -1);overflow:hidden;position:relative}
+.cm__wall::before,.cm__wall::after{content:"";position:absolute;z-index:2;top:0;bottom:0;width:8%;pointer-events:none;background:linear-gradient(90deg,var(--bg),rgba(244,244,244,0))}
+.cm__wall::before{left:0}.cm__wall::after{right:0;transform:scaleX(-1)}
 .cm__row{display:flex;width:max-content;gap:18px;animation:cmScroll var(--dur,40s) linear infinite}
 .cm__row--rev{animation-direction:reverse}
-.cm__wall:hover .cm__row{animation-play-state:paused}
-@keyframes cmScroll{to{transform:translate3d(-50%,0,0)}}
+@media (hover:hover){.cm__wall:hover .cm__row{animation-play-state:paused}}
+@keyframes cmScroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 .cmc{width:clamp(280px,28vw,400px);flex:none;padding:26px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;gap:18px;transition:transform .5s var(--ease),box-shadow .5s}
-.cmc:hover{transform:translateY(-6px);box-shadow:0 20px 40px rgba(0,0,0,.08)}
+@media (hover:hover){.cmc:hover{transform:translateY(-6px);box-shadow:0 20px 40px rgba(0,0,0,.08)}}
 .cmc q{font-size:18px;line-height:1.4;letter-spacing:-.01em;quotes:"“" "”";display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
 .cmc__who{display:flex;align-items:center;gap:12px;margin-top:auto}
 .cmc__av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px;color:#fff;flex:none}
@@ -246,10 +248,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* marquee */
 .mq{overflow:hidden;border-block:1px solid var(--line);padding:clamp(18px,2.6vh,28px) 0}
-.mq__t{display:flex;width:max-content;animation:mq 40s linear infinite}
+.mq__t{display:flex;width:max-content;animation:mq 40s linear infinite;will-change:transform}
 .mq span{white-space:nowrap;font-size:clamp(34px,5.2vw,84px);font-weight:500;letter-spacing:-.04em;padding-right:.9em;display:flex;align-items:center;gap:.9em}
 .mq span::after{content:"";width:.22em;height:.22em;border-radius:50%;background:var(--ink)}
-@keyframes mq{to{transform:translateX(-50%)}}
+@keyframes mq{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+.is-off .mq__t,.is-off.mq .mq__t,.is-off .cm__row{animation-play-state:paused}
 
 /* about */
 .about{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(30px,6vw,110px);padding:clamp(90px,14vh,150px) var(--pad);align-items:start}
@@ -264,7 +267,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .contact{padding:clamp(80px,12vh,130px) var(--pad) clamp(60px,8vh,90px);border-top:1px solid var(--line)}
 .contact__big{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;font-size:clamp(56px,13vw,230px);font-weight:600;letter-spacing:-.07em;line-height:.85;margin:24px 0 40px}
 .contact__arrow{font-weight:300;transition:transform .6s var(--ease)}
-.contact__big:hover .contact__arrow{transform:rotate(45deg)}
+@media (hover:hover){.contact__big:hover .contact__arrow{transform:rotate(45deg)}}
 .contact__row{display:flex;flex-wrap:wrap;gap:12px 36px;font-size:15px}
 .foot{display:flex;justify-content:space-between;gap:16px;padding:20px var(--pad);border-top:1px solid var(--line);flex-wrap:wrap}
 
@@ -281,9 +284,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* all-photos button */
 .sel__all{position:relative;z-index:3;display:flex;justify-content:center;padding:clamp(60px,12vh,120px) var(--pad) 0}
 .allbtn{display:inline-flex;align-items:center;gap:14px;height:62px;padding:0 30px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:17px;font-weight:500;transition:transform .5s var(--ease),background .3s}
-.allbtn:hover{transform:scale(1.04)}
+@media (hover:hover){.allbtn:hover{transform:scale(1.04)}}
 .allbtn .mono{color:#9a9a96}
-.allbtn__arr{transition:transform .5s var(--ease)}.allbtn:hover .allbtn__arr{transform:rotate(45deg)}
+.allbtn__arr{transition:transform .5s var(--ease)}@media (hover:hover){.allbtn:hover .allbtn__arr{transform:rotate(45deg)}}
 .nav__links button.u{font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit}
 
 /* all-photos gallery */
@@ -301,7 +304,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .gal.is-open .gtile.in{opacity:1;transform:none}
 .gtile.is-hidden{display:none}
 .gtile img{width:100%;height:auto;border-radius:3px;background:#e2e1dc;transition:transform .8s var(--ease)}
-.gtile:hover img{transform:scale(1.02)}
+@media (hover:hover){.gtile:hover img{transform:scale(1.02)}}
 .gtile span{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:13px}
 .gtile span i{font-style:normal;color:var(--dim);font-family:var(--mono);font-size:11px;text-transform:uppercase}
 
@@ -349,3 +352,31 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .about__list div{grid-template-columns:1fr;gap:4px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}.about__lead .w{opacity:1}}
+
+/* ---------- phones and tablets ---------- */
+@media (hover:none) and (pointer:coarse){
+  html{-webkit-tap-highlight-color:transparent}
+  html:has(body.lb-open),html:has(body.is-loading){overflow:hidden}
+  .lb,.cmm{touch-action:none}.cmm__card{touch-action:pan-y;overscroll-behavior:contain}
+  .wcard,.scard,.gtile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .scard,.scard__img,.scard__img img,.reel{will-change:auto}
+  .allbtn{transition:transform .25s var(--ease)}.allbtn:active{transform:scale(.97)}
+  /* solid top bar: blending it with the whole page costs a full-screen pass every frame */
+  .nav{mix-blend-mode:normal;color:var(--ink);transition:color .25s}
+  .nav::before{content:"";position:absolute;z-index:-1;inset:calc(-1*clamp(10px,1.6vw,22px));bottom:-6px;background:var(--bg);transition:background-color .25s}
+  .nav.on-dark{color:#efeee9}.nav.on-dark::before{background:#111}
+
+  /* scroll-linked movement, run by the browser itself so it stays locked to the finger */
+  @supports (animation-timeline:view()){
+    .scard{view-timeline:--card block}
+    .scard__img{animation:cardIn linear both;animation-timeline:--card;animation-range:cover 0% cover 45%}
+    .scard__img img{animation:cardPan linear both;animation-timeline:--card}
+    .reel{animation:reelIn linear both;animation-timeline:view();animation-range:cover 0% cover 45%}
+    .sel{timeline-scope:--cards}.sel__cards{view-timeline:--cards block}
+    .sel__sticky>*{animation:titleBack linear both;animation-timeline:--cards;animation-range:entry 35% entry 78%}
+  }
+}
+@keyframes cardIn{from{transform:scale(.88)}to{transform:none}}
+@keyframes cardPan{from{transform:translate3d(0,-5%,0) scale(1.14)}to{transform:translate3d(0,5%,0) scale(1.02)}}
+@keyframes reelIn{from{transform:scale(.86)}to{transform:none}}
+@keyframes titleBack{to{transform:scale(.94);opacity:.06}}

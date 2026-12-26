@@ -13,14 +13,16 @@ const pad = (n, l = 2) => String(n).padStart(l, '0');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;   // phones and tablets
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const hasG = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
 const motion = hasG && !reduced;
 if (hasG) { gsap.registerPlugin(ScrollTrigger); ScrollTrigger.config({ ignoreMobileResize: true }); }
 
-/* ---------- smooth scroll ---------- */
+/* ---------- smooth scroll ----------
+   Mouse and trackpad only. Phones keep their own native scrolling: Lenis would make every swipe wait for this script. */
 let lenis = null;
-if (motion && window.Lenis) {
+if (motion && window.Lenis && !touch) {
   lenis = new Lenis({ lerp: .1, wheelMultiplier: 1 });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add(t => lenis.raf(t * 1000));
@@ -88,7 +90,7 @@ const wGeo = () => {
     const panel = $('.js-card .hi__panel'), avail = panel.clientHeight - 34;
     for (let fs = Math.min(56, colW / 10); fs >= 16; fs -= .5) { stage.style.setProperty('--lfs', fs.toFixed(1) + 'px'); if (panel.children[0].offsetHeight + panel.children[1].offsetHeight + 24 <= avail) break; }
   }
-  W.step = 360 / W.slots;
+  W.step = 360 / W.slots; W.top = hiSec.offsetTop; W.span = hiSec.offsetHeight - stage.offsetHeight;
   if (changed || wCards.length !== W.slots) {
     wheelEl.innerHTML = Array.from({ length: W.slots }, (_, i) => { const id = WHEEL[i % WHEEL.length];
       return `<div class="wcard" data-w="${id}" role="img" aria-label="${esc(PHOTOS[id][0])}"><img src="${orbit ? `img/xs/${id}.webp` : sm(id)}" alt="" style="object-position:50% ${Math.round(PHOTOS[id][2] * 100)}%" decoding="async" draggable="false"></div>`; }).join('');
@@ -107,14 +109,14 @@ addEventListener('resize', () => { if (innerWidth !== wLastW || !W.orbit || !ORB
 addEventListener('load', wGeo);
 document.fonts?.ready.then(wGeo);
 
+const setZ = (c, z) => { if (c._z !== z) c.style.zIndex = c._z = z; };        // only touch the stacking order when it really changes
 const drawWheel = () => {
   const { R, cx, cy, step } = W, rr = R * (1 + (1 - wIn) * .35);
   wCards.forEach((c, i) => {
     const th = 180 + wAngle + i * step, r = th * Math.PI / 180;             // position angle on the wheel
     const rot = (((th - 180) % 360) + 540) % 360 - 180;                      // card tilt follows the wheel
-    c.style.transform = `translate3d(${(cx + Math.cos(r) * rr).toFixed(1)}px,${(cy + Math.sin(r) * rr).toFixed(1)}px,0) rotate(${rot.toFixed(2)}deg)`;
-    c.style.zIndex = 1000 + Math.round(rot * 5);
-    c.style.opacity = '';
+    c.style.transform = `translate3d(${(cx + Math.cos(r) * rr).toFixed(2)}px,${(cy + Math.sin(r) * rr).toFixed(2)}px,0) rotate(${rot.toFixed(2)}deg)`;
+    setZ(c, 1000 + Math.round(rot / step));
   });
   wheelEl.style.opacity = wIn < 1 ? wIn : '';
 };
@@ -126,8 +128,8 @@ const drawOrbit = () => {
     const k = clamp(wIn * 1.7 - i * .06, 0, 1), e = k >= 1 ? 1 : outBack(k);  // launch from behind the card, one after another
     const q = pathAt(base + i / slots - (1 - k) * .3), d = q[1] / ry;         // d: −1 back … 1 front
     const spread = e * (1 + out * .75), s = (.74 + .23 * (d + 1)) * (.25 + .75 * Math.min(1, e)) * (1 + out * .7);
-    c.style.transform = `translate3d(${(cx + q[0] * spread).toFixed(1)}px,${(cy + q[1] * spread).toFixed(1)}px,0) scale(${s.toFixed(3)}) rotate(${(q[0] / W.rx * 7).toFixed(2)}deg)`;
-    c.style.zIndex = 50 + Math.round(d * 40);                                // always behind the card, so the text is never covered
+    c.style.transform = `translate3d(${(cx + q[0] * spread).toFixed(2)}px,${(cy + q[1] * spread).toFixed(2)}px,0) scale(${s.toFixed(4)}) rotate(${(q[0] / W.rx * 7).toFixed(2)}deg)`;
+    setZ(c, 50 + Math.round(d * 40));                                // always behind the card, so the text is never covered
     c.style.opacity = (Math.min(1, k * 4) * (.84 + .16 * d) * (1 - out * out)).toFixed(3);
   });
   pathEl.style.opacity = (1 - out).toFixed(3);
@@ -137,36 +139,41 @@ const drawOrbit = () => {
 const wheelLoop = t => {
   const dt = Math.min(64, t - wLast) / 1000; wLast = t;
   if (W.orbit) {
-    const span = hiSec.offsetHeight - stage.offsetHeight, target = span > 0 ? clamp((scrollY - hiSec.offsetTop) / span, 0, 1) : 0;
+    const target = W.span > 0 ? clamp((scrollY - W.top) / W.span, 0, 1) : 0;
     sp += (target - sp) * (1 - Math.exp(-dt * 11)); if (Math.abs(target - sp) < .0002) sp = target;
   }
-  if (!wDrag) { wVel += (cruise() - wVel) * (1 - Math.exp(-dt * 1.8)); if (!reduced) wAngle += wVel * dt; }
+  if (!wDrag || W.orbit) { wVel += (cruise() - wVel) * (1 - Math.exp(-dt * 1.8)); if (!reduced) wAngle += wVel * dt; }
   W.orbit ? drawOrbit() : drawWheel();
   if (wOn) requestAnimationFrame(wheelLoop);
 };
 requestAnimationFrame(wheelLoop);
 new IntersectionObserver(([e]) => { const was = wOn; wOn = e.isIntersecting; if (wOn && !was) { wLast = performance.now(); requestAnimationFrame(wheelLoop); } }).observe(hiSec);
 
-// drag with momentum. Wide: drag down → photos move down. Phones: swipe sideways, the orbit follows the finger around the card.
-const orbitAng = e => { const r = stage.getBoundingClientRect(); return Math.atan2((e.clientY - r.top - W.cy) / W.ry, (e.clientX - r.left - W.cx) / W.rx) * 180 / Math.PI; };
-wheelEl.addEventListener('pointerdown', e => { wDrag = { x: e.clientX, y: e.clientY, ly: e.clientY, g: W.orbit ? orbitAng(e) : 0, lastT: performance.now(), moved: false, id: e.pointerId }; });
+// Touch: only a deliberate quick tap counts. Resting a thumb, slipping a little, or stopping a scroll never opens or moves anything.
+const press = { x: 0, y: 0, t: 0, touch: false, stopped: false };
+let lastScroll = -1e4;
+addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
+addEventListener('pointerdown', e => { const n = performance.now(); Object.assign(press, { x: e.clientX, y: e.clientY, t: n, touch: e.pointerType === 'touch', stopped: n - lastScroll < 180 }); }, { capture: true, passive: true });
+const isTap = e => !press.touch || (!press.stopped && performance.now() - press.t < 350 && lastScroll < press.t && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 10);
+document.addEventListener('click', e => { if (e.detail && e.target.closest?.('.scard,.gtile,.sel__all') && !isTap(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+// Wide: drag the wheel with momentum (drag down → photos move down). Phones: the orbit follows the scroll only.
+wheelEl.addEventListener('pointerdown', e => { wDrag = { x: e.clientX, y: e.clientY, ly: e.clientY, lastT: performance.now(), moved: false, id: e.pointerId }; });
 addEventListener('pointermove', e => {
-  if (!wDrag) return;
+  if (!wDrag || W.orbit) return;
   if (!wDrag.moved && Math.hypot(e.clientX - wDrag.x, e.clientY - wDrag.y) > 6) { wDrag.moved = true; try { wheelEl.setPointerCapture(wDrag.id); } catch {} }
   if (!wDrag.moved) return;
-  let step;
-  if (W.orbit) { const g = orbitAng(e); step = ((g - wDrag.g) % 360 + 540) % 360 - 180; wDrag.g = g; }
-  else { step = (wDrag.ly - e.clientY) / W.R * 180 / Math.PI; wDrag.ly = e.clientY; }
+  const step = (wDrag.ly - e.clientY) / W.R * 180 / Math.PI; wDrag.ly = e.clientY;
   const now = performance.now(), ddt = Math.max(8, now - wDrag.lastT) / 1000;
   wVel = clamp(wVel * .4 + step / ddt * .6, -240, 240); wDrag.lastT = now; wAngle += step;
-});
+}, { passive: true });
 addEventListener('pointerup', e => {
   if (!wDrag) return;
-  if (!wDrag.moved) { const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('.wcard'); if (c) open(c.dataset.w, WHEEL); }
+  if (!wDrag.moved && isTap(e)) { const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('.wcard'); if (c) open(c.dataset.w, WHEEL); }
   if (performance.now() - wDrag.lastT > 120) wVel = cruise();
   wDrag = null;
 });
-addEventListener('pointercancel', () => { wDrag = null; });
+addEventListener('pointercancel', () => { if (wDrag) { wDrag = null; wVel = cruise(); } });
 // wide screens: scrolling throws the wheel (phones map the scroll to the orbit directly, above)
 let lastSY = scrollY;
 addEventListener('scroll', () => { const d = scrollY - lastSY; lastSY = scrollY; if (wOn && !wDrag && !W.orbit) wVel = clamp(wVel - d * 1.4, -220, 220); }, { passive: true });
@@ -222,20 +229,23 @@ const PICKS = [ // photo, series, side, width, parallax speed
 const cardsEl = $('.js-cards');
 cardsEl.innerHTML = PICKS.map(([id, si, side, w, sp], k) => { const x = SERIES[si], ph = PHOTOS[id]; return `
   <button class="scard scard--${side}" style="--w:${w};--ar:${ph[1]}" data-series="${si}" data-photo="${id}" data-speed="${sp}" data-cursor="View">
-    <div class="scard__img"><img src="${sm(id)}" srcset="${sm(id)} 900w, ${lg(id)} 1800w" sizes="(max-width: 800px) 78vw, ${w}" alt="${esc(ph[0])}" loading="lazy" decoding="async" draggable="false"></div>
+    <div class="scard__img"><img src="${sm(id)}" srcset="${sm(id)} 900w, ${lg(id)} 1800w" sizes="(max-width: 800px) 60vw, ${w}" alt="${esc(ph[0])}" loading="lazy" decoding="async" draggable="false"></div>
     <div class="scard__cap"><span class="mono">${pad(k + 1)}</span><b>${esc(ph[0])}</b><span class="mono">${esc(x[0])} — ${esc(x[2])}</span></div>
   </button>`; }).join('');
 cardsEl.addEventListener('click', e => { const c = e.target.closest('[data-series]'); if (c) open(c.dataset.photo, SERIES[+c.dataset.series][3]); });
 if (motion) {
   gsap.from('.sel__line>span', { yPercent: 110, duration: 1.2, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: '.sel', start: 'top 70%' } });
   gsap.from('.sel__label, .sel__intro', { opacity: 0, y: 20, duration: 1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: '.sel', start: 'top 60%' } });
-  // headline eases back as the photos take over
+  // Scroll-linked movement. On touch the browser runs it itself, in step with the finger (see "scroll-linked" in style.css).
+  if (!touch) {
   gsap.to('.sel__sticky > *', { scale: .94, opacity: .35, ease: 'none', stagger: 0, scrollTrigger: { trigger: '.sel__cards', start: 'top 60%', end: 'bottom bottom', scrub: true } });
   $$('.scard').forEach(c => {
     const sp = +c.dataset.speed;
     gsap.fromTo(c, { y: sp * 6 }, { y: -sp * 6, ease: 'none', force3D: true, scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
     gsap.fromTo($('.scard__img', c), { scale: .84 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'top 40%', scrub: true } });
     gsap.fromTo($('img', c), { scale: 1.25, yPercent: -5 }, { scale: 1, yPercent: 5, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
+  }); } else if (!CSS.supports('animation-timeline: view()')) gsap.to('.sel__sticky > *', { opacity: .06, ease: 'none', scrollTrigger: { trigger: '.sel__cards', start: 'top 65%', end: 'top 22%', scrub: true } });
+  $$('.scard').forEach(c => {
     gsap.from($('.scard__cap', c), { opacity: 0, y: 16, duration: .9, ease: 'expo.out', scrollTrigger: { trigger: c, start: 'top 75%' } });
   });
 }
@@ -263,7 +273,7 @@ const droneLoop = () => {
   }
   requestAnimationFrame(droneLoop);
 };
-droneLoop();
+if (!reel.classList.contains('has-poster')) droneLoop();
 src.addEventListener('error', () => reel.classList.remove('has-video'));
 video.addEventListener('loadeddata', () => { reel.classList.add('has-video'); video.play().catch(() => {}); });
 let reelLoaded = false;
@@ -276,13 +286,18 @@ new IntersectionObserver(([e]) => {
 /* ---------- reveals ---------- */
 if (motion) {
   $$('.js-rise').forEach(el => gsap.from($$('.rw>span', el), { yPercent: 110, duration: 1.2, ease: 'expo.out', stagger: .07, scrollTrigger: { trigger: el, start: 'top 88%' } }));
-  gsap.fromTo('.reel', { scale: .82 }, { scale: 1, ease: 'none', force3D: true, scrollTrigger: { trigger: '.reel', start: 'top 95%', end: 'top 25%', scrub: true } });
+  if (!touch) gsap.fromTo('.reel', { scale: .82 }, { scale: 1, ease: 'none', force3D: true, scrollTrigger: { trigger: '.reel', start: 'top 95%', end: 'top 25%', scrub: true } });
   gsap.from('.drone__item', { y: 50, opacity: 0, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: '.drone__grid', start: 'top 88%' } });
   $$('.js-words').forEach(el => { const ws = $$('.w', el);
     ScrollTrigger.create({ trigger: el, start: 'top 85%', end: 'bottom 55%', scrub: true, onUpdate: s => { const k = s.progress * ws.length; ws.forEach((w, i) => w.style.opacity = i < k ? 1 : .15); } }); });
   gsap.from('.contact__arrow', { rotate: -90, opacity: 0, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '.contact__big', start: 'top 85%' } });
-  gsap.to('.mq__t', { scrollTrigger: { onUpdate: s => gsap.to('.mq__t', { skewX: clamp(s.getVelocity() / -400, -10, 10), duration: .3, overwrite: true }) } });
 } else $$('.w').forEach(w => w.style.opacity = 1);
+
+/* ---------- run things only while they are on screen ---------- */
+const offIO = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('is-off', !e.isIntersecting)), { rootMargin: '120px' });
+$$('.mq, .cm__wall').forEach(e => offIO.observe(e));
+// phones: the top bar is a solid strip, dark while the drone section is behind it
+new IntersectionObserver(([e]) => $('.nav').classList.toggle('on-dark', e.isIntersecting), { rootMargin: '-4% 0px -95% 0px' }).observe($('.drone'));
 
 /* ---------- cursor ---------- */
 if (fine && motion) {
