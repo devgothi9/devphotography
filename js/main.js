@@ -275,9 +275,6 @@ new IntersectionObserver(([e]) => {
 
 /* ---------- reveals ---------- */
 if (motion) {
-  const dw = $$('.js-do .w');                                                // the line lights up word by word as you scroll
-  dw.forEach(x => x.style.opacity = .14);
-  ScrollTrigger.create({ trigger: '.js-do', start: 'top 82%', end: 'bottom 55%', scrub: true, onUpdate: s => { const k = s.progress * (dw.length + 3); dw.forEach((x, i) => x.style.opacity = clamp(.14 + (k - i) * .43, .14, 1).toFixed(2)); } });
   $$('.js-rise').forEach(el => gsap.from($$('.rw>span', el), { yPercent: 110, duration: 1.2, ease: 'expo.out', stagger: .07, scrollTrigger: { trigger: el, start: 'top 88%' } }));
   gsap.fromTo('.reel', { scale: .82 }, { scale: 1, ease: 'none', force3D: true, scrollTrigger: { trigger: '.reel', start: 'top 95%', end: 'top 25%', scrub: true } });
   gsap.from('.drone__item', { y: 50, opacity: 0, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: '.drone__grid', start: 'top 88%' } });
@@ -352,23 +349,14 @@ const AV = ['#111', '#3d5a4a', '#6b4e3d', '#2f4a6b', '#7a5c2e', '#4b3f63'];
 const avColor = n => AV[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
 const initials = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const cardHTML = x => `<article class="cmc"><q>${esc(x.text)}</q><div class="cmc__who"><span class="cmc__av" style="background:${avColor(x.name)}">${esc(initials(x.name))}</span><div><b>${esc(x.name)}</b><span>${esc(x.shoot || '')} · ${fmtDate(x.t)}</span></div></div></article>`;
-const EXPECT = [
-  ['I reply to every booking request within 24 hours.', 'Booking'],
-  ['Not used to being photographed? I guide your poses the whole way.', 'On the day'],
-  ['Colour and skin editing is included with every shoot.', 'Editing'],
-  ['Your edited photos come in an online gallery you can share and download.', 'Delivery']
+const PAST = [   // client reviews carried over word for word from the previous site
+  { name: 'James R.', shoot: 'Corporate', text: 'Professional, discreet, and incredibly talented. Our corporate event looked premium in every shot.', t: Date.UTC(2025, 8, 20, 16) },
+  { name: 'Priya N.', shoot: 'Photo editing', text: 'Editing service is exceptional — consistent, clean, and beautiful. Highly recommended.', t: Date.UTC(2025, 7, 10, 16) },
+  { name: 'The Kowalski Family', shoot: 'Portrait session', text: 'Relaxed portrait session and stunning results. We printed them large in our living room.', t: Date.UTC(2025, 6, 5, 16) }
 ];
 const renderComments = items => {
-  items = items.filter(x => x && x.name && x.text).sort((a, b) => b.t - a.t);
-  cmCount.textContent = items.length ? `${items.length} ${items.length === 1 ? 'comment' : 'comments'}` : '';
-  if (!items.length) {
-    // nothing posted yet: four notes from Dev himself (not client reviews); they go away with the first real comment
-    const set = [...EXPECT, ...EXPECT].map(([t, k]) => `<article class="cmc"><p class="cmc__note">${esc(t)}</p><div class="cmc__who"><img class="cmc__av" src="img/dev.webp" alt=""><div><b>Dev Gothi</b><span>What to expect · ${esc(k)}</span></div></div></article>`).join('');
-    cmCount.textContent = 'No comments yet, be the first';
-    wall.innerHTML = `<div class="cm__row" style="--dur:44s">${set}${set}</div>`;
-    if (reduced) $('.cm__row', wall).style.animation = 'none';
-    return;
-  }
+  items = [...items.filter(x => x && x.name && x.text), ...PAST].sort((a, b) => b.t - a.t);
+  cmCount.textContent = `${items.length} comments`;
   const rows = items.length >= 6 ? [items.filter((_, i) => i % 2 === 0), items.filter((_, i) => i % 2 === 1)] : [items];
   wall.innerHTML = rows.map((row, r) => {
     let set = row.slice(); while (set.length < 5) set = set.concat(row);   // enough cards to fill the screen
