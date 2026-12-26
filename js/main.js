@@ -356,7 +356,7 @@ const EXPECT = [
   ['I reply to every booking request within 24 hours.', 'Booking'],
   ['Not used to being photographed? I guide your poses the whole way.', 'On the day'],
   ['Colour and skin editing is included with every shoot.', 'Editing'],
-  ['You get a private online gallery with full-resolution downloads.', 'Delivery']
+  ['Your edited photos come in an online gallery you can share and download.', 'Delivery']
 ];
 const renderComments = items => {
   items = items.filter(x => x && x.name && x.text).sort((a, b) => b.t - a.t);
